@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIY Elektronik — Login & Project Showcase</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #0e1420;
+      color: #e2e8f0;
+    }
+    header {
+      background: #111827;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 1.3rem; color: #06b6d4; margin: 0; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    input, select, button {
+      padding: 8px 10px; border-radius: 6px; border: none; font-size: 14px;
+    }
+    input, select { background: #1f2937; color: #fff; border: 1px solid #374151; }
+    button { background: #06b6d4; color: #000; font-weight: 600; cursor: pointer; }
+    main { padding: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #1f2937; border-radius: 10px; overflow: hidden;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3); transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .thumb { height: 160px; background-size: cover; background-position: center; }
+    .card-body { padding: 12px; }
+    .card-body h3 { margin: 0; font-size: 1.1rem; color: #06b6d4; }
+    .card-body p { font-size: 14px; color: #cbd5e1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag { background: #374151; color: #9ca3af; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .btn-ghost {
+      background: transparent; border: 1px solid #06b6d4; color: #06b6d4;
+      padding: 6px 10px; margin: 10px; border-radius: 6px; cursor: pointer;
+      font-weight: bold; transition: background .2s;
+    }
+    .btn-ghost:hover { background: #06b6d4; color: #000; }
+
+    /* Modal */
+    .modal {
+      display: none; position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%; background: rgba(0,0,0,0.8);
+      justify-content: center; align-items: center; z-index: 999;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #1f2937; color: #fff; padding: 20px; border-radius: 10px;
+      width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; position: relative;
+    }
+    .close { position: absolute; top: 10px; right: 15px; font-size: 22px; cursor: pointer; color: #06b6d4; }
+
+    /* Login */
+    #loginPage {
+      display: flex; justify-content: center; align-items: center;
+      height: 100vh; background: #0e1420;
+    }
+    .login-box {
+      background: #1f2937; padding: 30px; border-radius: 10px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.5); width: 300px; text-align: center;
+    }
+    .login-box h2 { color: #06b6d4; }
+    .login-box input { width: 100%; margin-bottom: 12px; }
+    .logout-btn {
+      background: #f87171; color: #fff; padding: 8px 12px;
+      border-radius: 6px; border: none; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN PAGE -->
+  <div id="loginPage">
+    <div class="login-box">
+      <h2>Login ke DIY Elektronik</h2>
+      <input type="text" id="username" placeholder="Masukkan username">
+      <input type="password" id="password" placeholder="Masukkan password">
+      <button id="loginBtn">Login</button>
+      <p style="font-size:13px;color:#9ca3af;margin-top:10px;">Username dan password bebas</p>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div id="mainPage" style="display:none;">
+    <header>
+      <h1>DIY Elektronik — Proyek Showcase</h1>
+      <div class="controls">
+        <span id="welcomeMsg" style="color:#06b6d4;font-weight:bold;"></span>
+        <input id="search" type="search" placeholder="Cari proyek...">
+        <select id="filterCat">
+          <option value="">Semua Kategori</option>
+          <option>Arduino</option>
+          <option>Sensor</option>
+          <option>Audio</option>
+          <option>Robotik</option>
+          <option>Power</option>
+        </select>
+        <button id="searchBtn">Cari</button>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <footer style="text-align:center;padding:16px;color:#9ca3af;background:#111827;">
+      © 2025 DIY Elektronik — Koleksi Proyek Instructables
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 id="modalTitle"></h2>
+      <div id="modalThumb" style="height:200px;background-size:cover;background-position:center;border-radius:6px;margin-bottom:12px;"></div>
+      <p id="modalDesc"></p>
+      <h3>Alat & Bahan</h3>
+      <ul id="modalTools"></ul>
+      <h3>Langkah-langkah</h3>
+      <div id="modalSteps"></div>
+      <h3>Program (Arduino Sketch)</h3>
+      <pre id="modalCode"></pre>
+    </div>
+  </div>
+
+  <script>
+    // ===== LOGIN =====
+    const loginPage = document.getElementById('loginPage');
+    const mainPage = document.getElementById('mainPage');
+    const loginBtn = document.getElementById('loginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const welcomeMsg = document.getElementById('welcomeMsg');
+
+    function checkLogin() {
+      const user = localStorage.getItem('username');
+      if (user) {
+        loginPage.style.display = 'none';
+        mainPage.style.display = 'block';
+        welcomeMsg.textContent = `Halo, ${user}!`;
+      } else {
+        loginPage.style.display = 'flex';
+        mainPage.style.display = 'none';
+      }
+    }
+
+    loginBtn.onclick = () => {
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value.trim();
+      if (user && pass) {
+        
+        localStorage.setItem('username', user);
+        checkLogin();
+      } else {
+        alert('Isi username dan password terlebih dahulu!');
+      }
+    };
+
+    logoutBtn.onclick = () => {
+      localStorage.removeItem('username');
+      checkLogin();
+    };
+
+    checkLogin();
+
+    // ===== PROJECT DATA =====
+    const projects = [
+      {
+        id: 1,
+        title: "Lampu LED RGB dengan Arduino",
+        category: "Arduino",
+        tags: ["LED", "RGB", "Arduino"],
+        thumb: "https://content.instructables.com/FHR/IFLC/JRGOOKWZ/FHRIFLCJRGOOKWZ.jpg?auto=webp",
+        desc: "Lampu RGB dikontrol Arduino dengan warna berubah sesuai input potensiometer."
+      },
+      {
+        id: 2,
+        title: "Mini Weather Station (ESP8266 + DHT11)",
+        category: "Sensor,Iot",
+        tags: ["ESP8266", "DHT11", "IoT"],
+        thumb: "data:image/jpeg;base64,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",
+        desc: "Proyek stasiun cuaca mini menggunakan ESP8266 dan sensor DHT11 untuk memantau suhu dan kelembapan secara real-time.",
+      }
+    ];
+
+    const projectDetails = {
+      1: {
+        tools: ["Arduino Uno", "Breadboard", "LED RGB", "Resistor 220Ω", "Kabel jumper"],
+        steps: [
+          "Hubungkan LED RGB ke Arduino pada pin 11, 10, dan 9.",
+          "Gunakan resistor 220Ω di tiap pin warna.",
+          "Upload kode dan amati perubahan warna LED."
+        ],
+        code: `const int redPin=11, greenPin=10, bluePin=9;
+void setup(){ pinMode(redPin,OUTPUT); pinMode(greenPin,OUTPUT); pinMode(bluePin,OUTPUT); }
+void loop(){
+  analogWrite(redPin,255); analogWrite(greenPin,0); analogWrite(bluePin,0); delay(1000);
+  analogWrite(redPin,0); analogWrite(greenPin,255); analogWrite(bluePin,0); delay(1000);
+  analogWrite(redPin,0); analogWrite(greenPin,0); analogWrite(bluePin,255); delay(1000);
+}`
+      },
+      2: {
+        tools: ["ESP8266 NodeMCU", "Sensor DHT11", "Breadboard", "Kabel jumper"],
+    steps: [
+      "Hubungkan DHT11 ke pin D4 pada ESP8266.",
+      "Gunakan Arduino IDE untuk mengunggah kode.",
+      "Pasang library 'DHT sensor' dan 'ESP8266WiFi'.",
+      "Lihat hasil suhu dan kelembapan di Serial Monitor."
+    ],
+    code: `
+#include <ESP8266WiFi.h>
+#include "DHT.h"
+
+#define DHTPIN D4
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  Serial.print("Suhu: ");
+  Serial.print(t);
+  Serial.print("°C  Kelembapan: ");
+  Serial.println(h);
+  delay(2000);
+}
+    `
+  }
+}
+
+    // ===== RENDER PROJECT =====
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const filterCat = document.getElementById('filterCat');
+    const searchBtn = document.getElementById('searchBtn');
+    const modal = document.getElementById('modal');
+    const closeModal = document.querySelector('.close');
+
+    function render() {
+      let q = search.value.toLowerCase();
+      let cat = filterCat.value;
+      let filtered = projects.filter(p =>
+        (!cat || p.category === cat) &&
+        (!q || p.title.toLowerCase().includes(q) || p.tags.join(' ').toLowerCase().includes(q))
+      );
+
+      grid.innerHTML = '';
+      filtered.forEach(p => {
+        let card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class='thumb' style='background-image:url(${p.thumb})'></div>
+          <div class='card-body'>
+            <h3>${p.title}</h3>
+            <p>${p.desc}</p>
+            <div class='tags'>${p.tags.map(t => `<span class='tag'>${t}</span>`).join('')}</div>
+          </div>
+          <button class='btn-ghost' onclick='openDetail(${p.id})'>Detail</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openDetail(id) {
+      const p = projects.find(x => x.id === id);
+      const d = projectDetails[id];
+      if (!p || !d) return;
+
+      document.getElementById('modalTitle').textContent = p.title;
+      document.getElementById('modalThumb').style.backgroundImage = `url(${p.thumb})`;
+      document.getElementById('modalDesc').textContent = p.desc;
+      document.getElementById('modalTools').innerHTML = d.tools.map(t => `<li>${t}</li>`).join('');
+      document.getElementById('modalSteps').innerHTML = d.steps.map(s => `<p>• ${s}</p>`).join('');
+      document.getElementById('modalCode').textContent = d.code;
+      modal.classList.add('open');
+    }
+
+    closeModal.onclick = () => modal.classList.remove('open');
+    window.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+    searchBtn.addEventListener('click', render);
+    filterCat.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>
